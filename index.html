@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Présence · Attendance · الحضور</title>
+<style>
+  :root { color-scheme: light dark; --bg:#0f172a; --card:#1e293b; --fg:#e2e8f0; --dim:#94a3b8; --ok:#22c55e; --bad:#f87171; --accent:#38bdf8; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f1f5f9; --card:#fff; --fg:#0f172a; --dim:#64748b; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", Tahoma, sans-serif; background:var(--bg); color:var(--fg); min-height:100vh; display:grid; place-items:center; padding:16px; }
+  main { width:100%; max-width:380px; background:var(--card); border-radius:16px; padding:22px; display:grid; gap:14px; box-shadow:0 8px 30px rgba(0,0,0,.25); }
+  h1 { margin:0; font-size:20px; }
+  p { margin:0; color:var(--dim); font-size:14px; line-height:1.5; }
+  label { font-size:13px; color:var(--dim); display:block; margin-bottom:4px; }
+  input { width:100%; font-size:20px; padding:12px; border-radius:10px; border:1px solid var(--dim); background:transparent; color:var(--fg); letter-spacing:.06em; }
+  button { font-size:17px; padding:13px; border-radius:10px; border:0; background:var(--accent); color:#00263a; font-weight:700; width:100%; }
+  button.link { background:none; color:var(--dim); font-size:13px; font-weight:400; text-decoration:underline; padding:4px; }
+  button:disabled { opacity:.5; }
+  .msg { padding:12px; border-radius:10px; font-size:15px; line-height:1.5; }
+  .ok { background:rgba(34,197,94,.15); color:var(--ok); }
+  .bad { background:rgba(248,113,113,.15); color:var(--bad); }
+  .lang { display:flex; gap:6px; justify-content:center; }
+  .lang button { width:auto; padding:5px 12px; font-size:13px; background:transparent; color:var(--dim); border:1px solid var(--dim); }
+  .lang button[aria-pressed=true] { color:var(--fg); border-color:var(--fg); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="lang" id="lang"></div>
+  <h1 id="title"></h1>
+  <p id="intro"></p>
+  <form id="form" autocomplete="off" style="display:grid;gap:12px">
+    <div id="regBox"><label for="reg" id="regLabel"></label><input id="reg" inputmode="text" autocapitalize="characters" dir="ltr" maxlength="20"></div>
+    <div id="codeBox" hidden><label for="code" id="codeLabel"></label><input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" dir="ltr"></div>
+    <button id="go" type="submit"></button>
+    <button id="change" type="button" class="link" hidden></button>
+  </form>
+  <div id="result" class="msg" role="status" hidden></div>
+</main>
+<script>
+// ───── À MODIFIER : adresse de l'application web Google (se termine par /exec), voir docs/PRESENCE_COURS.md ─────
+var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyguT_AjG62kuZn38MCzR-cWJj9dKCoXfluRren3-44yGsCYdnsy-VOozZJ3xQzLFk/exec"
+
+var TEXT = {
+  fr: { title:"Présence au cours", intro:"Saisissez votre matricule pour enregistrer votre présence.", reg:"Matricule", code:"Code écrit au tableau (4 chiffres)", go:"Enregistrer ma présence", change:"Ce n'est pas mon matricule", wait:"Envoi…", locating:"Vérification de la position…",
+    ok:"Présence enregistrée. Vous pouvez fermer cette page.", already:"Votre présence est déjà enregistrée.", unverified:"Présence enregistrée (position non vérifiée).",
+    "expired":"QR expiré : scannez de nouveau le QR affiché au tableau.", "closed":"La séance est terminée.", "bad-signature":"QR invalide : scannez de nouveau.", "bad-code":"Code incorrect ou trop ancien.",
+    "bad-reg":"Matricule invalide (4 à 20 caractères : lettres, chiffres).", "device-used":"Ce téléphone a déjà servi à enregistrer un autre matricule pour cette séance.", "reg-used":"Ce matricule a déjà été enregistré depuis un autre téléphone.",
+    "too-far":"Vous semblez être hors de l'université.", "need-location":"La position est obligatoire : autorisez-la puis réessayez.", rate:"Trop d'essais : patientez quelques minutes.", network:"Pas de connexion : vérifiez vos données mobiles puis réessayez.", noqr:"Scannez le QR affiché au tableau pour ouvrir cette page.", "bad-request":"Lien incomplet : scannez de nouveau le QR.", denied:"Refusé.", "no-secret":"Le serveur n'est pas configuré." },
+  en: { title:"Class attendance", intro:"Enter your student number to record your attendance.", reg:"Student number", code:"Code written on the board (4 digits)", go:"Record my attendance", change:"This is not my number", wait:"Sending…", locating:"Checking location…",
+    ok:"Attendance recorded. You can close this page.", already:"Your attendance is already recorded.", unverified:"Attendance recorded (location not verified).",
+    "expired":"QR expired: scan the QR on the board again.", "closed":"The session is over.", "bad-signature":"Invalid QR: scan again.", "bad-code":"Wrong or outdated code.",
+    "bad-reg":"Invalid student number (4–20 letters or digits).", "device-used":"This phone was already used for another student number in this session.", "reg-used":"This student number was already recorded from another phone.",
+    "too-far":"You appear to be outside the university.", "need-location":"Location is required: allow it and try again.", rate:"Too many attempts: wait a few minutes.", network:"No connection: check your mobile data and try again.", noqr:"Scan the QR on the board to open this page.", "bad-request":"Incomplete link: scan the QR again.", denied:"Denied.", "no-secret":"The server is not configured." },
+  ar: { title:"الحضور في المحاضرة", intro:"أدخل رقم تسجيلك لتسجيل حضورك.", reg:"رقم التسجيل", code:"الرمز المكتوب على السبورة (4 أرقام)", go:"سجّل حضوري", change:"هذا ليس رقمي", wait:"جارٍ الإرسال…", locating:"جارٍ التحقق من الموقع…",
+    ok:"تم تسجيل حضورك. يمكنك إغلاق هذه الصفحة.", already:"حضورك مسجّل مسبقًا.", unverified:"تم تسجيل حضورك (الموقع غير متحقَّق منه).",
+    "expired":"انتهت صلاحية الرمز: امسح الرمز المعروض على السبورة من جديد.", "closed":"انتهت الحصة.", "bad-signature":"رمز غير صالح: أعد المسح.", "bad-code":"رمز خاطئ أو قديم.",
+    "bad-reg":"رقم تسجيل غير صالح (من 4 إلى 20 حرفًا أو رقمًا).", "device-used":"استُعمل هذا الهاتف لتسجيل رقم آخر في هذه الحصة.", "reg-used":"سُجّل هذا الرقم من هاتف آخر.",
+    "too-far":"يبدو أنك خارج الجامعة.", "need-location":"الموقع إلزامي: اسمح به ثم أعد المحاولة.", rate:"محاولات كثيرة: انتظر بضع دقائق.", network:"لا يوجد اتصال: تحقق من بيانات الهاتف ثم أعد المحاولة.", noqr:"امسح الرمز المعروض على السبورة لفتح هذه الصفحة.", "bad-request":"رابط ناقص: أعد مسح الرمز.", denied:"مرفوض.", "no-secret":"الخادم غير مهيّأ." }
+}
+var NAMES = { fr: "Français", en: "English", ar: "العربية" }
+var $ = function (id) { return document.getElementById(id) }
+var store = { get: function (k) { try { return localStorage.getItem(k) } catch (e) { return null } }, set: function (k, v) { try { localStorage.setItem(k, v) } catch (e) {} } }
+
+var lang = store.get("ap_lang") || (navigator.language || "fr").slice(0, 2)
+if (!TEXT[lang]) lang = "fr"
+var q = new URLSearchParams(location.search)
+var fixed = q.get("m") === "f"
+var tr = function (key) { return TEXT[lang][key] || TEXT.fr[key] || key }
+
+var dev = store.get("ap_dev")
+if (!dev) {
+  var bytes = crypto.getRandomValues(new Uint8Array(18)), s = ""
+  for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i])
+  dev = btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
+  store.set("ap_dev", dev)
+}
+
+function western(text) {
+  return text.replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x660) }).replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x6f0) }).replace(/\s+/g, "").toUpperCase()
+}
+function show(kind, text) { var r = $("result"); r.hidden = false; r.className = "msg " + kind; r.textContent = text }
+
+function render() {
+  document.documentElement.lang = lang
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr"
+  $("title").textContent = tr("title"); $("intro").textContent = tr("intro")
+  $("regLabel").textContent = tr("reg"); $("codeLabel").textContent = tr("code")
+  $("go").textContent = tr("go"); $("change").textContent = tr("change")
+  var saved = store.get("ap_reg")
+  $("regBox").hidden = !!saved; $("change").hidden = !saved
+  if (saved) $("reg").value = saved
+  $("codeBox").hidden = !fixed
+  $("lang").innerHTML = ""
+  Object.keys(NAMES).forEach(function (l) {
+    var b = document.createElement("button"); b.type = "button"; b.textContent = NAMES[l]; b.setAttribute("aria-pressed", String(l === lang))
+    b.onclick = function () { lang = l; store.set("ap_lang", l); render() }
+    $("lang").appendChild(b)
+  })
+}
+
+function post(body) {
+  // text/plain : évite la requête de pré-vérification (CORS) que les applications web Google ne savent pas traiter.
+  return fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }).then(function (r) { return r.json() })
+}
+function position() {
+  return new Promise(function (resolve) {
+    if (!navigator.geolocation) return resolve(null)
+    navigator.geolocation.getCurrentPosition(function (p) { resolve({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }) }, function () { resolve(null) }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 })
+  })
+}
+
+$("change").onclick = function () { store.set("ap_reg", ""); $("reg").value = ""; $("result").hidden = true; render() }
+
+$("form").onsubmit = function (ev) {
+  ev.preventDefault()
+  if (!fixed && !(q.get("s") && q.get("t") && q.get("k"))) return show("bad", tr("noqr"))
+  var reg = western($("reg").value)
+  var body = fixed ? { a: "scan", m: "f", k: q.get("k"), code: western($("code").value), reg: reg, dev: dev } : { a: "scan", sid: q.get("s"), t: Number(q.get("t")), k: q.get("k"), reg: reg, dev: dev }
+  $("go").disabled = true; show("ok", tr("wait"))
+  var finish = function (res) {
+    $("go").disabled = false
+    if (res.ok) { store.set("ap_reg", reg); render(); return show("ok", res.code === "already" ? tr("already") : res.unverified ? tr("unverified") : tr("ok")) }
+    show("bad", tr(res.code))
+  }
+  post(body).then(function (res) {
+    if (res.ok || res.code !== "need-location") return finish(res)
+    show("ok", tr("locating"))
+    return position().then(function (pos) {
+      if (pos) { body.lat = pos.lat; body.lon = pos.lon; body.acc = pos.acc } else body.nopos = 1
+      return post(body).then(finish)
+    })
+  }).catch(function () { $("go").disabled = false; show("bad", tr("network")) })
+}
+render()
+</script>
+</body>
+</html>
