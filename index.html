@@ -25,6 +25,8 @@
   .lang button { width:auto; padding:5px 12px; font-size:13px; background:transparent; color:var(--dim); border:1px solid var(--dim); }
   .lang button[aria-pressed=true] { color:var(--fg); border-color:var(--fg); }
   .who { color:var(--fg); font-weight:600; }
+  .sugg { display:grid; gap:4px; margin-top:6px; }
+  .sugg button { text-align:start; background:transparent; color:var(--fg); border:1px solid var(--dim); font-weight:400; padding:10px 12px; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -35,7 +37,8 @@
   <p id="who" class="who" hidden></p>
   <p id="intro"></p>
   <form id="form" autocomplete="off" style="display:grid;gap:12px">
-    <div id="regBox"><label for="reg" id="regLabel"></label><input id="reg" inputmode="text" autocapitalize="characters" dir="ltr" maxlength="20"></div>
+    <div id="regBox"><label for="reg" id="regLabel"></label><input id="reg" inputmode="text" autocomplete="off" maxlength="60"><div id="sugg" class="sugg" hidden></div></div>
+    <p id="me" class="who" hidden></p>
     <div id="codeBox" hidden><label for="code" id="codeLabel"></label><input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" dir="ltr"></div>
     <button id="go" type="submit"></button>
     <button id="change" type="button" class="link" hidden></button>
@@ -47,17 +50,17 @@
 var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyguT_AjG62kuZn38MCzR-cWJj9dKCoXfluRren3-44yGsCYdnsy-VOozZJ3xQzLFk/exec"
 
 var TEXT = {
-  fr: { courseLbl:"Cours", teacherLbl:"Enseignant", title:"Présence au cours", intro:"Saisissez votre matricule pour enregistrer votre présence.", reg:"Matricule", code:"Code écrit au tableau (4 chiffres)", go:"Enregistrer ma présence", change:"Ce n'est pas mon matricule", wait:"Envoi…", locating:"Vérification de la position…",
+  fr: { courseLbl:"Cours", teacherLbl:"Enseignant", title:"Présence au cours", intro:"Saisissez votre matricule, ou tapez votre nom et choisissez-vous dans la liste.", introNoList:"Saisissez votre matricule pour enregistrer votre présence.", reg:"Matricule ou nom", code:"Code écrit au tableau (4 chiffres)", go:"Enregistrer ma présence", change:"Ce n'est pas moi", pick:"Choisissez votre nom dans la liste qui apparaît (ou saisissez votre matricule).", "bad-ref":"Étudiant introuvable : saisissez votre matricule.", similar:"Un téléphone très semblable au vôtre a déjà enregistré un autre étudiant : votre présence est signalée à l'enseignant, qui la validera.", wait:"Envoi…", locating:"Vérification de la position…",
     ok:"Présence enregistrée. Vous pouvez fermer cette page.", already:"Votre présence est déjà enregistrée.", unverified:"Présence enregistrée (position non vérifiée).",
     "expired":"Délai dépassé : scannez de nouveau le QR affiché au tableau.", "closed":"La séance est terminée.", "bad-signature":"QR invalide : scannez de nouveau.", "bad-code":"Code incorrect ou trop ancien.",
     "bad-reg":"Matricule invalide (4 à 20 caractères : lettres, chiffres).", "device-used":"Ce téléphone a déjà servi à enregistrer un autre matricule pour cette séance.", "reg-used":"Ce matricule a déjà été enregistré depuis un autre téléphone.",
     "too-far":"Vous semblez être hors de l'université.", "need-location":"La position est obligatoire : autorisez-la puis réessayez.", rate:"Trop d'essais : patientez quelques minutes.", network:"Pas de connexion : vérifiez vos données mobiles puis réessayez.", noqr:"Scannez le QR affiché au tableau pour ouvrir cette page.", "bad-request":"Lien incomplet : scannez de nouveau le QR.", denied:"Refusé.", "no-secret":"Le serveur n'est pas configuré." },
-  en: { courseLbl:"Course", teacherLbl:"Teacher", title:"Class attendance", intro:"Enter your student number to record your attendance.", reg:"Student number", code:"Code written on the board (4 digits)", go:"Record my attendance", change:"This is not my number", wait:"Sending…", locating:"Checking location…",
+  en: { courseLbl:"Course", teacherLbl:"Teacher", title:"Class attendance", intro:"Enter your student number, or type your name and pick it from the list.", introNoList:"Enter your student number to record your attendance.", reg:"Student number or name", code:"Code written on the board (4 digits)", go:"Record my attendance", change:"This is not me", pick:"Pick your name from the list that appears (or enter your student number).", "bad-ref":"Student not found: enter your student number.", similar:"A very similar phone already recorded another student: your attendance is flagged for the teacher to confirm.", wait:"Sending…", locating:"Checking location…",
     ok:"Attendance recorded. You can close this page.", already:"Your attendance is already recorded.", unverified:"Attendance recorded (location not verified).",
     "expired":"Time is up: scan the QR on the board again.", "closed":"The session is over.", "bad-signature":"Invalid QR: scan again.", "bad-code":"Wrong or outdated code.",
     "bad-reg":"Invalid student number (4–20 letters or digits).", "device-used":"This phone was already used for another student number in this session.", "reg-used":"This student number was already recorded from another phone.",
     "too-far":"You appear to be outside the university.", "need-location":"Location is required: allow it and try again.", rate:"Too many attempts: wait a few minutes.", network:"No connection: check your mobile data and try again.", noqr:"Scan the QR on the board to open this page.", "bad-request":"Incomplete link: scan the QR again.", denied:"Denied.", "no-secret":"The server is not configured." },
-  ar: { courseLbl:"المقياس", teacherLbl:"الأستاذ", title:"الحضور في المحاضرة", intro:"أدخل رقم تسجيلك لتسجيل حضورك.", reg:"رقم التسجيل", code:"الرمز المكتوب على السبورة (4 أرقام)", go:"سجّل حضوري", change:"هذا ليس رقمي", wait:"جارٍ الإرسال…", locating:"جارٍ التحقق من الموقع…",
+  ar: { courseLbl:"المقياس", teacherLbl:"الأستاذ", title:"الحضور في المحاضرة", intro:"أدخل رقم تسجيلك، أو اكتب اسمك واخترْه من القائمة.", introNoList:"أدخل رقم تسجيلك لتسجيل حضورك.", reg:"رقم التسجيل أو الاسم", code:"الرمز المكتوب على السبورة (4 أرقام)", go:"سجّل حضوري", change:"هذا لست أنا", pick:"اختر اسمك من القائمة التي تظهر (أو أدخل رقم تسجيلك).", "bad-ref":"لم يتم العثور على الطالب: أدخل رقم تسجيلك.", similar:"هاتف مشابه جدًا سجّل طالبًا آخر: تم إبلاغ الأستاذ لتأكيد حضورك.", wait:"جارٍ الإرسال…", locating:"جارٍ التحقق من الموقع…",
     ok:"تم تسجيل حضورك. يمكنك إغلاق هذه الصفحة.", already:"حضورك مسجّل مسبقًا.", unverified:"تم تسجيل حضورك (الموقع غير متحقَّق منه).",
     "expired":"انتهت المهلة: امسح الرمز المعروض على السبورة من جديد.", "closed":"انتهت الحصة.", "bad-signature":"رمز غير صالح: أعد المسح.", "bad-code":"رمز خاطئ أو قديم.",
     "bad-reg":"رقم تسجيل غير صالح (من 4 إلى 20 حرفًا أو رقمًا).", "device-used":"استُعمل هذا الهاتف لتسجيل رقم آخر في هذه الحصة.", "reg-used":"سُجّل هذا الرقم من هاتف آخر.",
@@ -89,16 +92,16 @@ function show(kind, text) { var r = $("result"); r.hidden = false; r.className =
 function render() {
   document.documentElement.lang = lang
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr"
-  $("title").textContent = tr("title"); $("intro").textContent = tr("intro")
+  $("title").textContent = tr("title"); $("intro").textContent = tr(roster ? "intro" : "introNoList")
   var course = (q.get("c") || "").slice(0, 60), teacher = (q.get("e") || "").slice(0, 60), who = []
   if (course) who.push(tr("courseLbl") + " : " + course)
   if (teacher) who.push(tr("teacherLbl") + " : " + teacher)
   $("who").hidden = !who.length; $("who").textContent = who.join("  ·  ")
   $("regLabel").textContent = tr("reg"); $("codeLabel").textContent = tr("code")
   $("go").textContent = tr("go"); $("change").textContent = tr("change")
-  var saved = store.get("ap_reg")
+  var saved = store.get("ap_ref") || store.get("ap_reg")
   $("regBox").hidden = !!saved; $("change").hidden = !saved
-  if (saved) $("reg").value = saved
+  $("me").hidden = !saved; $("me").textContent = saved ? (store.get("ap_name") || saved) : ""
   $("codeBox").hidden = !fixed
   $("lang").innerHTML = ""
   Object.keys(NAMES).forEach(function (l) {
@@ -134,22 +137,75 @@ function openCheck() {
   }).catch(function () { checking = null }) // réseau coupé : on tentera l'envoi direct du jeton à la validation
 }
 
-$("change").onclick = function () { store.set("ap_reg", ""); $("reg").value = ""; $("result").hidden = true; render() }
+$("change").onclick = function () { store.set("ap_reg", ""); store.set("ap_ref", ""); store.set("ap_name", ""); chosen = null; $("reg").value = ""; $("result").hidden = true; render() }
+
+// ───── Liste des étudiants : chiffrée, lisible seulement avec la clé contenue dans le QR (#r=…), jamais le matricule ─────
+var roster = null, chosen = null
+function plain(s) { return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9؀-ۿ ]+/g, " ").trim() }
+function b64uBytes(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var b = atob(s), out = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) out[i] = b.charCodeAt(i); return out }
+function loadRoster() {
+  var m = /[#&]r=([A-Za-z0-9_-]{8,64})/.exec(location.hash)
+  if (!m || !crypto.subtle) return
+  fetch(SCRIPT_URL + "?a=roster").then(function (r) { return r.json() }).then(function (res) {
+    if (!res.ok || !res.blob) return
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(m[1])).then(function (kb) {
+      return crypto.subtle.importKey("raw", kb, "AES-GCM", false, ["decrypt"])
+    }).then(function (key) {
+      var raw = b64uBytes(res.blob)
+      return crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(0, 12) }, key, raw.slice(12))
+    }).then(function (pt) {
+      roster = JSON.parse(new TextDecoder().decode(pt)).map(function (e) { return { name: e[0], ref: e[1], key: plain(e[0]) } })
+      render()
+    })
+  }).catch(function () { roster = null })
+}
+function suggest() {
+  var box = $("sugg"), text = $("reg").value
+  box.innerHTML = ""; chosen = null
+  var words = plain(text).split(/\s+/).filter(Boolean)
+  if (!roster || /\d/.test(text) || !words.length || plain(text).length < 2) return void (box.hidden = true)
+  var hits = roster.filter(function (e) { var t = e.key.split(" "); return words.every(function (w) { return t.some(function (x) { return x.indexOf(w) === 0 }) }) }).slice(0, 6)
+  hits.forEach(function (e) {
+    var b = document.createElement("button"); b.type = "button"; b.textContent = e.name
+    b.onclick = function () { chosen = e; $("reg").value = e.name; box.hidden = true }
+    box.appendChild(b)
+  })
+  box.hidden = !hits.length
+}
+$("reg").oninput = suggest
+
+// Empreinte du téléphone (écran, processeur, fuseau…) : la même d'un navigateur à l'autre sur un même appareil.
+var fp = ""
+function computeFp() {
+  var s = [Math.min(screen.width, screen.height), Math.max(screen.width, screen.height), Math.round((window.devicePixelRatio || 1) * 100), screen.colorDepth, navigator.maxTouchPoints || 0, navigator.hardwareConcurrency || 0, (Intl.DateTimeFormat().resolvedOptions().timeZone || "")].join("|")
+  if (!crypto.subtle) return Promise.resolve("")
+  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)).then(function (h) {
+    var a = new Uint8Array(h), o = ""; for (var i = 0; i < 12; i++) o += String.fromCharCode(a[i])
+    fp = btoa(o).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
+  }).catch(function () {})
+}
 
 $("form").onsubmit = function (ev) {
   ev.preventDefault()
   if (!fixed && !(q.get("s") && q.get("t") && q.get("k"))) return show("bad", tr("noqr"))
-  var reg = western($("reg").value)
+  var who = {}
+  if (store.get("ap_ref")) who.ref = store.get("ap_ref")
+  else if (store.get("ap_reg")) who.reg = store.get("ap_reg")
+  else if (chosen && $("reg").value === chosen.name) who.ref = chosen.ref
+  else if (roster && !/\d/.test($("reg").value)) return show("bad", tr("pick"))
+  else who.reg = western($("reg").value)
   $("go").disabled = true; show("ok", tr("wait"))
-  Promise.resolve(checking).then(function () { send(reg) })
+  Promise.all([checking, fpReady]).then(function () { send(who) })
 }
-function send(reg) {
-  var body = fixed ? { a: "scan", m: "f", k: q.get("k"), code: western($("code").value), reg: reg, dev: dev }
-    : ticket ? { a: "scan", sid: q.get("s"), tk: ticket, reg: reg, dev: dev }
-    : { a: "scan", sid: q.get("s"), t: Number(q.get("t")), k: q.get("k"), reg: reg, dev: dev }
+function send(who) {
+  var id = who.ref ? { ref: who.ref } : { reg: who.reg }
+  var base = fixed ? { a: "scan", m: "f", k: q.get("k"), code: western($("code").value) }
+    : ticket ? { a: "scan", sid: q.get("s"), tk: ticket }
+    : { a: "scan", sid: q.get("s"), t: Number(q.get("t")), k: q.get("k") }
+  var body = Object.assign(base, id, { dev: dev, fp: fp })
   var finish = function (res) {
     $("go").disabled = false
-    if (res.ok) { store.set("ap_reg", reg); render(); return show("ok", res.code === "already" ? tr("already") : res.unverified ? tr("unverified") : tr("ok")) }
+    if (res.ok) { if (who.ref) { store.set("ap_ref", who.ref); store.set("ap_name", $("reg").value) } else store.set("ap_reg", who.reg); render(); return show("ok", res.code === "already" ? tr("already") : res.unverified ? tr("unverified") : tr("ok")) }
     show("bad", tr(res.code))
   }
   post(body).then(function (res) {
@@ -161,8 +217,10 @@ function send(reg) {
     })
   }).catch(function () { $("go").disabled = false; show("bad", tr("network")) })
 }
+var fpReady = computeFp()
 render()
 openCheck()
+loadRoster()
 </script>
 </body>
 </html>
