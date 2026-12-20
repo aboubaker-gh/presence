@@ -130,7 +130,7 @@ function openCheck() {
   var saved = store.get("ap_tk")
   if (saved) { try { var o = JSON.parse(saved); if (o.key === sidKey() && Date.now() - o.at < 120000) ticket = o.tk } catch (e) {} }
   if (ticket) return
-  checking = post({ a: "check", sid: q.get("s"), t: Number(q.get("t")), k: q.get("k") }).then(function (res) {
+  checking = post({ a: "check", sid: q.get("s"), t: Number(q.get("t")), k: q.get("k"), l: (q.get("l") || "").slice(0, 60) }).then(function (res) {
     checking = null
     if (res.ok) { ticket = res.tk; store.set("ap_tk", JSON.stringify({ key: sidKey(), tk: res.tk, at: Date.now() })) }
     else { $("go").disabled = true; show("bad", tr(res.code)) }
@@ -201,7 +201,7 @@ function send(who) {
   var id = who.ref ? { ref: who.ref } : { reg: who.reg }
   var base = fixed ? { a: "scan", m: "f", k: q.get("k"), code: western($("code").value) }
     : ticket ? { a: "scan", sid: q.get("s"), tk: ticket }
-    : { a: "scan", sid: q.get("s"), t: Number(q.get("t")), k: q.get("k") }
+    : { a: "scan", sid: q.get("s"), t: Number(q.get("t")), k: q.get("k"), l: (q.get("l") || "").slice(0, 60) }
   var body = Object.assign(base, id, { dev: dev, fp: fp })
   var finish = function (res) {
     $("go").disabled = false
