@@ -24,6 +24,7 @@
   .lang { display:flex; gap:6px; justify-content:center; }
   .lang button { width:auto; padding:5px 12px; font-size:13px; background:transparent; color:var(--dim); border:1px solid var(--dim); }
   .lang button[aria-pressed=true] { color:var(--fg); border-color:var(--fg); }
+  .who { color:var(--fg); font-weight:600; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -31,6 +32,7 @@
 <main>
   <div class="lang" id="lang"></div>
   <h1 id="title"></h1>
+  <p id="who" class="who" hidden></p>
   <p id="intro"></p>
   <form id="form" autocomplete="off" style="display:grid;gap:12px">
     <div id="regBox"><label for="reg" id="regLabel"></label><input id="reg" inputmode="text" autocapitalize="characters" dir="ltr" maxlength="20"></div>
@@ -45,19 +47,19 @@
 var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyguT_AjG62kuZn38MCzR-cWJj9dKCoXfluRren3-44yGsCYdnsy-VOozZJ3xQzLFk/exec"
 
 var TEXT = {
-  fr: { title:"Présence au cours", intro:"Saisissez votre matricule pour enregistrer votre présence.", reg:"Matricule", code:"Code écrit au tableau (4 chiffres)", go:"Enregistrer ma présence", change:"Ce n'est pas mon matricule", wait:"Envoi…", locating:"Vérification de la position…",
+  fr: { courseLbl:"Cours", teacherLbl:"Enseignant", title:"Présence au cours", intro:"Saisissez votre matricule pour enregistrer votre présence.", reg:"Matricule", code:"Code écrit au tableau (4 chiffres)", go:"Enregistrer ma présence", change:"Ce n'est pas mon matricule", wait:"Envoi…", locating:"Vérification de la position…",
     ok:"Présence enregistrée. Vous pouvez fermer cette page.", already:"Votre présence est déjà enregistrée.", unverified:"Présence enregistrée (position non vérifiée).",
-    "expired":"QR expiré : scannez de nouveau le QR affiché au tableau.", "closed":"La séance est terminée.", "bad-signature":"QR invalide : scannez de nouveau.", "bad-code":"Code incorrect ou trop ancien.",
+    "expired":"Délai dépassé : scannez de nouveau le QR affiché au tableau.", "closed":"La séance est terminée.", "bad-signature":"QR invalide : scannez de nouveau.", "bad-code":"Code incorrect ou trop ancien.",
     "bad-reg":"Matricule invalide (4 à 20 caractères : lettres, chiffres).", "device-used":"Ce téléphone a déjà servi à enregistrer un autre matricule pour cette séance.", "reg-used":"Ce matricule a déjà été enregistré depuis un autre téléphone.",
     "too-far":"Vous semblez être hors de l'université.", "need-location":"La position est obligatoire : autorisez-la puis réessayez.", rate:"Trop d'essais : patientez quelques minutes.", network:"Pas de connexion : vérifiez vos données mobiles puis réessayez.", noqr:"Scannez le QR affiché au tableau pour ouvrir cette page.", "bad-request":"Lien incomplet : scannez de nouveau le QR.", denied:"Refusé.", "no-secret":"Le serveur n'est pas configuré." },
-  en: { title:"Class attendance", intro:"Enter your student number to record your attendance.", reg:"Student number", code:"Code written on the board (4 digits)", go:"Record my attendance", change:"This is not my number", wait:"Sending…", locating:"Checking location…",
+  en: { courseLbl:"Course", teacherLbl:"Teacher", title:"Class attendance", intro:"Enter your student number to record your attendance.", reg:"Student number", code:"Code written on the board (4 digits)", go:"Record my attendance", change:"This is not my number", wait:"Sending…", locating:"Checking location…",
     ok:"Attendance recorded. You can close this page.", already:"Your attendance is already recorded.", unverified:"Attendance recorded (location not verified).",
-    "expired":"QR expired: scan the QR on the board again.", "closed":"The session is over.", "bad-signature":"Invalid QR: scan again.", "bad-code":"Wrong or outdated code.",
+    "expired":"Time is up: scan the QR on the board again.", "closed":"The session is over.", "bad-signature":"Invalid QR: scan again.", "bad-code":"Wrong or outdated code.",
     "bad-reg":"Invalid student number (4–20 letters or digits).", "device-used":"This phone was already used for another student number in this session.", "reg-used":"This student number was already recorded from another phone.",
     "too-far":"You appear to be outside the university.", "need-location":"Location is required: allow it and try again.", rate:"Too many attempts: wait a few minutes.", network:"No connection: check your mobile data and try again.", noqr:"Scan the QR on the board to open this page.", "bad-request":"Incomplete link: scan the QR again.", denied:"Denied.", "no-secret":"The server is not configured." },
-  ar: { title:"الحضور في المحاضرة", intro:"أدخل رقم تسجيلك لتسجيل حضورك.", reg:"رقم التسجيل", code:"الرمز المكتوب على السبورة (4 أرقام)", go:"سجّل حضوري", change:"هذا ليس رقمي", wait:"جارٍ الإرسال…", locating:"جارٍ التحقق من الموقع…",
+  ar: { courseLbl:"المقياس", teacherLbl:"الأستاذ", title:"الحضور في المحاضرة", intro:"أدخل رقم تسجيلك لتسجيل حضورك.", reg:"رقم التسجيل", code:"الرمز المكتوب على السبورة (4 أرقام)", go:"سجّل حضوري", change:"هذا ليس رقمي", wait:"جارٍ الإرسال…", locating:"جارٍ التحقق من الموقع…",
     ok:"تم تسجيل حضورك. يمكنك إغلاق هذه الصفحة.", already:"حضورك مسجّل مسبقًا.", unverified:"تم تسجيل حضورك (الموقع غير متحقَّق منه).",
-    "expired":"انتهت صلاحية الرمز: امسح الرمز المعروض على السبورة من جديد.", "closed":"انتهت الحصة.", "bad-signature":"رمز غير صالح: أعد المسح.", "bad-code":"رمز خاطئ أو قديم.",
+    "expired":"انتهت المهلة: امسح الرمز المعروض على السبورة من جديد.", "closed":"انتهت الحصة.", "bad-signature":"رمز غير صالح: أعد المسح.", "bad-code":"رمز خاطئ أو قديم.",
     "bad-reg":"رقم تسجيل غير صالح (من 4 إلى 20 حرفًا أو رقمًا).", "device-used":"استُعمل هذا الهاتف لتسجيل رقم آخر في هذه الحصة.", "reg-used":"سُجّل هذا الرقم من هاتف آخر.",
     "too-far":"يبدو أنك خارج الجامعة.", "need-location":"الموقع إلزامي: اسمح به ثم أعد المحاولة.", rate:"محاولات كثيرة: انتظر بضع دقائق.", network:"لا يوجد اتصال: تحقق من بيانات الهاتف ثم أعد المحاولة.", noqr:"امسح الرمز المعروض على السبورة لفتح هذه الصفحة.", "bad-request":"رابط ناقص: أعد مسح الرمز.", denied:"مرفوض.", "no-secret":"الخادم غير مهيّأ." }
 }
@@ -88,6 +90,10 @@ function render() {
   document.documentElement.lang = lang
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr"
   $("title").textContent = tr("title"); $("intro").textContent = tr("intro")
+  var course = (q.get("c") || "").slice(0, 60), teacher = (q.get("e") || "").slice(0, 60), who = []
+  if (course) who.push(tr("courseLbl") + " : " + course)
+  if (teacher) who.push(tr("teacherLbl") + " : " + teacher)
+  $("who").hidden = !who.length; $("who").textContent = who.join("  ·  ")
   $("regLabel").textContent = tr("reg"); $("codeLabel").textContent = tr("code")
   $("go").textContent = tr("go"); $("change").textContent = tr("change")
   var saved = store.get("ap_reg")
@@ -113,14 +119,34 @@ function position() {
   })
 }
 
+// Le jeton du QR est vérifié dès l'ouverture de la page : le serveur délivre alors un ticket (2 minutes) qui sert à valider le matricule.
+var ticket = null, checking = null
+function sidKey() { return (q.get("s") || "") + "|" + (q.get("t") || "") + "|" + (q.get("k") || "") }
+function openCheck() {
+  if (fixed || !(q.get("s") && q.get("t") && q.get("k"))) return
+  var saved = store.get("ap_tk")
+  if (saved) { try { var o = JSON.parse(saved); if (o.key === sidKey() && Date.now() - o.at < 120000) ticket = o.tk } catch (e) {} }
+  if (ticket) return
+  checking = post({ a: "check", sid: q.get("s"), t: Number(q.get("t")), k: q.get("k") }).then(function (res) {
+    checking = null
+    if (res.ok) { ticket = res.tk; store.set("ap_tk", JSON.stringify({ key: sidKey(), tk: res.tk, at: Date.now() })) }
+    else { $("go").disabled = true; show("bad", tr(res.code)) }
+  }).catch(function () { checking = null }) // réseau coupé : on tentera l'envoi direct du jeton à la validation
+}
+
 $("change").onclick = function () { store.set("ap_reg", ""); $("reg").value = ""; $("result").hidden = true; render() }
 
 $("form").onsubmit = function (ev) {
   ev.preventDefault()
   if (!fixed && !(q.get("s") && q.get("t") && q.get("k"))) return show("bad", tr("noqr"))
   var reg = western($("reg").value)
-  var body = fixed ? { a: "scan", m: "f", k: q.get("k"), code: western($("code").value), reg: reg, dev: dev } : { a: "scan", sid: q.get("s"), t: Number(q.get("t")), k: q.get("k"), reg: reg, dev: dev }
   $("go").disabled = true; show("ok", tr("wait"))
+  Promise.resolve(checking).then(function () { send(reg) })
+}
+function send(reg) {
+  var body = fixed ? { a: "scan", m: "f", k: q.get("k"), code: western($("code").value), reg: reg, dev: dev }
+    : ticket ? { a: "scan", sid: q.get("s"), tk: ticket, reg: reg, dev: dev }
+    : { a: "scan", sid: q.get("s"), t: Number(q.get("t")), k: q.get("k"), reg: reg, dev: dev }
   var finish = function (res) {
     $("go").disabled = false
     if (res.ok) { store.set("ap_reg", reg); render(); return show("ok", res.code === "already" ? tr("already") : res.unverified ? tr("unverified") : tr("ok")) }
@@ -136,6 +162,7 @@ $("form").onsubmit = function (ev) {
   }).catch(function () { $("go").disabled = false; show("bad", tr("network")) })
 }
 render()
+openCheck()
 </script>
 </body>
 </html>
